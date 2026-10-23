@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sparkles, Shield, User, LogOut, CheckCircle, Search, HelpCircle } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -56,6 +57,8 @@ export const Navbar: React.FC = () => {
 
         {/* Navigation Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
+
           {session ? (
             <div className="flex items-center gap-2">
               <Link
