@@ -1,0 +1,9 @@
+# Antigravity Junction Alias
+.agent
+
+# Node dependencies & build artifacts
+node_modules/
+.next/
+dist/
+build/
+.env*.local
