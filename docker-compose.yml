@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  empower-portal:
+    build: .
+    container_name: project-empower
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - JWT_SECRET=empower-csc399-community-outreach-secret-key-2026
+    volumes:
+      - empower_data:/app/data
+
+volumes:
+  empower_data:
