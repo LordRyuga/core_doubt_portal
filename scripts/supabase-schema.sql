@@ -64,6 +64,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 -- 4. Seed Default Admin & Mentor (Password: empower2026!)
 INSERT INTO users (id, username, password_hash, display_name, role) VALUES
-  ('usr-admin-1', 'admin', '$2a$10$wT4n4N6e8j.7Z5w8E0x9euwzR2jHwLwT4n4N6e8j.7Z5w8E0x9eu.', 'CSC-399 Lead Coordinator', 'admin'),
-  ('usr-mentor-1', 'mentor', '$2a$10$wT4n4N6e8j.7Z5w8E0x9euwzR2jHwLwT4n4N6e8j.7Z5w8E0x9eu.', 'Community Outreach Mentor', 'mentor')
-ON CONFLICT (id) DO NOTHING;
+  ('usr-admin-1', 'admin', '$2a$10$Tlyg8W3XCTMU0V.glYZOHu0Dih/.wd3fyxEOE2vCA9JcZ73NbE6Ju', 'CSC-399 Lead Coordinator', 'admin'),
+  ('usr-mentor-1', 'mentor', '$2a$10$Tlyg8W3XCTMU0V.glYZOHu0Dih/.wd3fyxEOE2vCA9JcZ73NbE6Ju', 'Community Outreach Mentor', 'mentor')
+ON CONFLICT (id) DO UPDATE SET
+  password_hash = EXCLUDED.password_hash;
