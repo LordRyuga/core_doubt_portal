@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSessionFromCookies } from '@/lib/auth';
-import { getDb } from '@/lib/db';
+import { repository } from '@/lib/repository';
 import { sanitizeText } from '@/lib/sanitizer';
+
+export const dynamic = 'force-dynamic';
 
 const RespondSchema = z.object({
   content: z.string().min(5, 'Response must be at least 5 characters long.'),
@@ -47,51 +49,13 @@ export async function POST(
     const { content, status } = result.data;
     const cleanContent = sanitizeText(content);
     const doubtId = params.id;
-    const db = getDb();
 
-    // Verify doubt exists
-    const doubt = db.prepare('SELECT id, reference_code FROM doubts WHERE id = ?').get(doubtId) as any;
-    if (!doubt) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: 'NOT_FOUND',
-            message: 'Doubt not found.',
-          },
-        },
-        { status: 404 }
-      );
-    }
-
-    const now = new Date().toISOString();
-
-    const updateAndRespond = db.transaction(() => {
-      // 1. Update doubt status
-      db.prepare(`
-        UPDATE doubts 
-        SET status = ?, updated_at = ? 
-        WHERE id = ?
-      `).run(status, now, doubtId);
-
-      // 2. Insert or replace response
-      const existingResp = db.prepare('SELECT id FROM responses WHERE doubt_id = ?').get(doubtId) as any;
-      if (existingResp) {
-        db.prepare(`
-          UPDATE responses 
-          SET mentor_id = ?, content = ?, updated_at = ?
-          WHERE id = ?
-        `).run(session.userId, cleanContent, now, existingResp.id);
-      } else {
-        const responseId = 'resp-' + crypto.randomUUID();
-        db.prepare(`
-          INSERT INTO responses (id, doubt_id, mentor_id, content, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `).run(responseId, doubtId, session.userId, cleanContent, now, now);
-      }
+    await repository.respondToDoubt({
+      doubtId,
+      content: cleanContent,
+      status,
+      mentorId: session.userId,
     });
-
-    updateAndRespond();
 
     return NextResponse.json({
       success: true,
@@ -99,7 +63,6 @@ export async function POST(
         doubtId,
         status,
         mentor: session.displayName,
-        updatedAt: now,
       },
     });
   } catch (error: any) {

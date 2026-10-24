@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { repository } from '@/lib/repository';
 import { normalizeReferenceCode } from '@/lib/refcode';
 
 export const dynamic = 'force-dynamic';
 
-// GET /api/doubts/track/[code] - Public status tracking by Reference Code
 export async function GET(
   req: NextRequest,
   { params }: { params: { code: string } }
@@ -26,30 +25,7 @@ export async function GET(
       );
     }
 
-    const db = getDb();
-
-    // Query doubt with joined category and response
-    const query = `
-      SELECT 
-        d.id,
-        d.reference_code,
-        d.handle,
-        d.content,
-        d.status,
-        d.created_at,
-        d.updated_at,
-        c.name AS category_name,
-        r.content AS response_content,
-        r.created_at AS response_created_at,
-        u.display_name AS mentor_name
-      FROM doubts d
-      JOIN categories c ON d.category_id = c.id
-      LEFT JOIN responses r ON d.id = r.doubt_id
-      LEFT JOIN users u ON r.mentor_id = u.id
-      WHERE d.reference_code = ? COLLATE NOCASE
-    `;
-
-    const row = db.prepare(query).get(cleanCode) as any;
+    const row = await repository.getDoubtByReferenceCode(cleanCode);
 
     if (!row) {
       return NextResponse.json(
@@ -64,7 +40,6 @@ export async function GET(
       );
     }
 
-    // If flagged by moderators, present a polite neutral status without revealing internal details
     if (row.status === 'flagged') {
       return NextResponse.json({
         success: true,
@@ -82,14 +57,6 @@ export async function GET(
       });
     }
 
-    const responseObj = row.response_content
-      ? {
-          content: row.response_content,
-          mentor_name: row.mentor_name || 'Community Outreach Mentor',
-          created_at: row.response_created_at,
-        }
-      : null;
-
     let statusDisplay = 'Under Review';
     if (row.status === 'answered') statusDisplay = 'Answered';
     if (row.status === 'clarification_needed') statusDisplay = 'Needs Clarification';
@@ -106,7 +73,7 @@ export async function GET(
         status_display: statusDisplay,
         created_at: row.created_at,
         updated_at: row.updated_at,
-        response: responseObj,
+        response: row.response,
       },
     });
   } catch (error: any) {

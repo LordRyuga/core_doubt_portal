@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getDb } from '@/lib/db';
+import { repository } from '@/lib/repository';
 import { verifyPassword, createSessionToken, COOKIE_NAME } from '@/lib/auth';
 
 const LoginSchema = z.object({
@@ -27,9 +27,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { username, password } = result.data;
-    const db = getDb();
-
-    const user = db.prepare('SELECT id, username, password_hash, display_name, role FROM users WHERE username = ? COLLATE NOCASE').get(username) as any;
+    const user = await repository.getUserByUsername(username);
 
     if (!user) {
       return NextResponse.json(
@@ -75,7 +73,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Set HttpOnly session cookie
     response.cookies.set({
       name: COOKIE_NAME,
       value: token,

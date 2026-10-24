@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionFromCookies } from '@/lib/auth';
-import { getDb } from '@/lib/db';
+import { repository } from '@/lib/repository';
+
+export const dynamic = 'force-dynamic';
 
 export async function PATCH(
   req: NextRequest,
@@ -22,34 +24,16 @@ export async function PATCH(
     }
 
     const body = await req.json().catch(() => ({}));
-    const newStatus = body.status === 'pending' ? 'pending' : 'flagged';
+    const nextStatus = body.status === 'pending' ? 'pending' : 'flagged';
     const doubtId = params.id;
-    const db = getDb();
 
-    const result = db.prepare(`
-      UPDATE doubts 
-      SET status = ?, updated_at = datetime('now')
-      WHERE id = ?
-    `).run(newStatus, doubtId);
-
-    if (result.changes === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: 'NOT_FOUND',
-            message: 'Doubt not found.',
-          },
-        },
-        { status: 404 }
-      );
-    }
+    await repository.toggleFlagDoubt(doubtId, nextStatus);
 
     return NextResponse.json({
       success: true,
       data: {
         id: doubtId,
-        status: newStatus,
+        status: nextStatus,
       },
     });
   } catch (error: any) {
