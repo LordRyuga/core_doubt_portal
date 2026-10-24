@@ -5,6 +5,8 @@ import { repository } from '@/lib/repository';
 import { sanitizeText } from '@/lib/sanitizer';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 const RespondSchema = z.object({
   content: z.string().min(5, 'Response must be at least 5 characters long.'),

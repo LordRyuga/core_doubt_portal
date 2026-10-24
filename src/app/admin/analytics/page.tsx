@@ -23,7 +23,9 @@ export default function AnalyticsDashboardPage() {
   const fetchMetrics = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/analytics');
+      const res = await fetch('/api/admin/analytics', {
+        cache: 'no-store',
+      });
       if (res.status === 401 || res.status === 403) {
         router.push('/admin/login');
         return;

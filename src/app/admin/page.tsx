@@ -55,7 +55,9 @@ export default function AdminTriagePage() {
       if (status !== 'all') params.set('status', status);
       if (query.trim().length > 0) params.set('q', query.trim());
 
-      const res = await fetch(`/api/admin/triage?${params.toString()}`);
+      const res = await fetch(`/api/admin/triage?${params.toString()}`, {
+        cache: 'no-store',
+      });
       if (res.status === 401 || res.status === 403) {
         router.push('/admin/login');
         return;

@@ -3,6 +3,8 @@ import { getSessionFromCookies } from '@/lib/auth';
 import { repository } from '@/lib/repository';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,10 +24,19 @@ export async function GET(req: NextRequest) {
 
     const metrics = await repository.getAnalytics();
 
-    return NextResponse.json({
-      success: true,
-      data: metrics,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: metrics,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        },
+      }
+    );
   } catch (error: any) {
     console.error('[Admin Analytics API Error]:', error);
     return NextResponse.json(

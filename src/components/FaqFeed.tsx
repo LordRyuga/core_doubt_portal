@@ -35,7 +35,9 @@ export const FaqFeed: React.FC = () => {
       if (cat && cat !== 'all') params.set('category', cat);
       if (query.trim().length > 0) params.set('q', query.trim());
 
-      const res = await fetch(`/api/faqs?${params.toString()}`);
+      const res = await fetch(`/api/faqs?${params.toString()}`, {
+        cache: 'no-store',
+      });
       const json = await res.json();
 
       if (json.success && json.data) {

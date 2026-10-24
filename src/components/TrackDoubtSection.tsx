@@ -47,7 +47,9 @@ export const TrackDoubtSection: React.FC<TrackDoubtSectionProps> = ({ initialCod
     setDoubtData(null);
 
     try {
-      const res = await fetch(`/api/doubts/track/${encodeURIComponent(clean)}`);
+      const res = await fetch(`/api/doubts/track/${encodeURIComponent(clean)}`, {
+        cache: 'no-store',
+      });
       const json = await res.json();
 
       if (!res.ok || !json.success) {

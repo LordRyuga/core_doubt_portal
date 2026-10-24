@@ -3,6 +3,8 @@ import { repository } from '@/lib/repository';
 import { normalizeReferenceCode } from '@/lib/refcode';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 export async function GET(
   req: NextRequest,
@@ -61,21 +63,30 @@ export async function GET(
     if (row.status === 'answered') statusDisplay = 'Answered';
     if (row.status === 'clarification_needed') statusDisplay = 'Needs Clarification';
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: row.id,
-        reference_code: row.reference_code,
-        handle: row.handle,
-        content: row.content,
-        category_name: row.category_name,
-        status: row.status,
-        status_display: statusDisplay,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        response: row.response,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          id: row.id,
+          reference_code: row.reference_code,
+          handle: row.handle,
+          content: row.content,
+          category_name: row.category_name,
+          status: row.status,
+          status_display: statusDisplay,
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+          response: row.response,
+        },
       },
-    });
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        },
+      }
+    );
   } catch (error: any) {
     console.error('[Track Doubt API Error]:', error);
     return NextResponse.json(

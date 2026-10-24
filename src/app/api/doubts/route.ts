@@ -5,6 +5,8 @@ import { generateReferenceCode } from '@/lib/refcode';
 import { sanitizeText, sanitizeHandle } from '@/lib/sanitizer';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 const SubmitDoubtSchema = z.object({
   categoryId: z.string().min(1, 'Please select a valid category'),

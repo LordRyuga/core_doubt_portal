@@ -422,20 +422,30 @@ export const repository = {
 
     if (isSupabaseConfigured) {
       const supabase = getSupabase();
-      await supabase
+      const { error: updateDoubtErr } = await supabase
         .from('doubts')
         .update({ status: data.status, updated_at: now })
         .eq('id', data.doubtId);
 
+      if (updateDoubtErr) {
+        console.error('[Supabase update doubt error]:', updateDoubtErr);
+        throw updateDoubtErr;
+      }
+
       // Check existing response
-      const { data: existingResp } = await supabase
+      const { data: existingResp, error: fetchRespErr } = await supabase
         .from('responses')
         .select('id')
         .eq('doubt_id', data.doubtId)
         .maybeSingle();
 
+      if (fetchRespErr) {
+        console.error('[Supabase check response error]:', fetchRespErr);
+        throw fetchRespErr;
+      }
+
       if (existingResp) {
-        await supabase
+        const { error: updateRespErr } = await supabase
           .from('responses')
           .update({
             mentor_id: data.mentorId,
@@ -443,8 +453,13 @@ export const repository = {
             updated_at: now,
           })
           .eq('id', existingResp.id);
+
+        if (updateRespErr) {
+          console.error('[Supabase update response error]:', updateRespErr);
+          throw updateRespErr;
+        }
       } else {
-        await supabase
+        const { error: insertRespErr } = await supabase
           .from('responses')
           .insert({
             id: 'resp-' + crypto.randomUUID(),
@@ -454,6 +469,11 @@ export const repository = {
             created_at: now,
             updated_at: now,
           });
+
+        if (insertRespErr) {
+          console.error('[Supabase insert response error]:', insertRespErr);
+          throw insertRespErr;
+        }
       }
     } else {
       const db = getDb();
