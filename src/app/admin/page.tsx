@@ -4,16 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Shield,
   BarChart3,
   Clock,
   CheckCircle2,
   AlertCircle,
   ShieldAlert,
   Search,
-  Filter,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react';
 import { AdminTriageCard } from '@/components/AdminTriageCard';
 import { ResponseModal } from '@/components/ResponseModal';
@@ -112,153 +109,170 @@ export default function AdminTriagePage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-              Doubt Moderation & Triage
-            </h1>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-500/20">
-              Live Queue
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Logged in as <strong className="text-foreground">{session?.displayName || 'Mentor'}</strong> ({session?.role || 'mentor'})
+          <h1 className="font-display text-2xl font-bold text-foreground tracking-tight">
+            Doubt Moderation &amp; Triage
+          </h1>
+          <p className="text-xs text-muted-foreground mt-1">
+            Signed in as <strong className="text-foreground">{session?.displayName || 'Mentor'}</strong>{' '}
+            ({session?.role || 'mentor'})
           </p>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex items-center gap-2">
           <Link
             href="/admin/analytics"
-            className="min-h-touch px-3.5 py-2 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
+            className="min-h-touch px-3.5 py-2 rounded-lg border border-border bg-card text-foreground hover:bg-muted font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
           >
-            <BarChart3 className="w-4 h-4 text-primary" />
-            <span>Analytics Dashboard</span>
+            <BarChart3 className="w-4 h-4 text-primary" aria-hidden="true" />
+            <span>Analytics</span>
           </Link>
 
           <button
             type="button"
             onClick={() => fetchTriage(statusFilter, searchQuery)}
-            className="min-h-touch min-w-touch p-2.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors"
+            className="min-h-touch min-w-touch p-2.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors"
+            aria-label="Refresh triage queue"
             title="Refresh Queue"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Status Filter Tab Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      {/* Status Filter Pills */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <button
           type="button"
+          aria-pressed={statusFilter === 'all'}
           onClick={() => setStatusFilter('all')}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+          className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition-colors ${
             statusFilter === 'all'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+              ? 'bg-foreground text-background border-foreground'
+              : 'bg-card border-border text-muted-foreground hover:text-foreground'
           }`}
         >
           <span>All Doubts</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
-            {counts.total}
-          </span>
+          <span className="font-mono tabular-nums opacity-80">{counts.total}</span>
         </button>
 
         <button
           type="button"
+          aria-pressed={statusFilter === 'pending'}
           onClick={() => setStatusFilter('pending')}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+          className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition-colors ${
             statusFilter === 'pending'
-              ? 'bg-amber-600 text-white shadow-sm'
-              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20'
+              ? 'bg-amber-700 text-white border-amber-700 dark:bg-amber-500 dark:text-stone-950 dark:border-amber-500'
+              : 'bg-card border-border text-amber-800 dark:text-amber-300 hover:bg-muted'
           }`}
         >
-          <Clock className="w-3.5 h-3.5" />
-          <span>Pending Review</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20 font-mono">
-            {counts.pending}
-          </span>
+          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Pending</span>
+          <span className="font-mono tabular-nums">{counts.pending}</span>
         </button>
 
         <button
           type="button"
+          aria-pressed={statusFilter === 'answered'}
           onClick={() => setStatusFilter('answered')}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+          className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition-colors ${
             statusFilter === 'answered'
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+              ? 'bg-primary text-primary-foreground border-primary'
+              : 'bg-card border-border text-primary hover:bg-muted'
           }`}
         >
-          <CheckCircle2 className="w-3.5 h-3.5" />
+          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Answered</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20 font-mono">
-            {counts.answered}
-          </span>
+          <span className="font-mono tabular-nums">{counts.answered}</span>
         </button>
 
         <button
           type="button"
+          aria-pressed={statusFilter === 'clarification_needed'}
           onClick={() => setStatusFilter('clarification_needed')}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+          className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition-colors ${
             statusFilter === 'clarification_needed'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20'
+              ? 'bg-accent text-accent-foreground border-accent'
+              : 'bg-card border-border text-accent hover:bg-muted'
           }`}
         >
-          <AlertCircle className="w-3.5 h-3.5" />
+          <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Clarification</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20 font-mono">
-            {counts.clarification_needed}
-          </span>
+          <span className="font-mono tabular-nums">{counts.clarification_needed}</span>
         </button>
 
         <button
           type="button"
+          aria-pressed={statusFilter === 'flagged'}
           onClick={() => setStatusFilter('flagged')}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+          className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition-colors ${
             statusFilter === 'flagged'
-              ? 'bg-destructive text-destructive-foreground shadow-sm'
-              : 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+              ? 'bg-destructive text-destructive-foreground border-destructive'
+              : 'bg-card border-border text-destructive hover:bg-muted'
           }`}
         >
-          <ShieldAlert className="w-3.5 h-3.5" />
+          <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Flagged</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20 font-mono">
-            {counts.flagged}
-          </span>
+          <span className="font-mono tabular-nums">{counts.flagged}</span>
         </button>
       </div>
 
       {/* Search Input */}
-      <form onSubmit={handleSearch} className="relative">
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search questions by text, reference code (e.g. EMP-7821), or student handle..."
-          className="w-full min-h-touch pl-10 pr-4 py-2.5 rounded-xl border border-border bg-card text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary placeholder:text-muted-foreground/60"
-        />
-        <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3.5" />
-      </form>
+      <search>
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <div className="relative flex-1 min-w-0">
+            <label htmlFor="triageSearchInput" className="visually-hidden">
+              Search doubts by text, reference code, or nickname
+            </label>
+            <input
+              id="triageSearchInput"
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              value={searchQuery}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSearchQuery(val);
+                if (val === '') {
+                  fetchTriage(statusFilter, '');
+                }
+              }}
+              placeholder="Search by question text, code (EMP-7821), or nickname..."
+              className="w-full min-h-touch pl-10 pr-3.5 py-2.5 rounded-lg border border-border-strong bg-card text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary placeholder:text-muted-foreground/70"
+            />
+            <Search
+              className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3.5"
+              aria-hidden="true"
+            />
+          </div>
+          <button
+            type="submit"
+            className="min-h-touch px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors shrink-0"
+          >
+            Search
+          </button>
+        </form>
+      </search>
 
       {/* Queue Cards */}
-      <div className="space-y-3.5">
+      <div className="space-y-3">
         {isLoading ? (
-          <div className="p-12 text-center bg-card rounded-2xl border border-border">
-            <span className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin inline-block mb-2" />
+          <div className="p-12 text-center bg-card rounded-xl border border-border">
+            <span className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin inline-block mb-2" />
             <p className="text-xs text-muted-foreground">Loading doubts queue...</p>
           </div>
         ) : doubts.length === 0 ? (
-          <div className="p-12 text-center bg-card rounded-2xl border border-border space-y-1">
-            <p className="text-sm font-bold text-foreground">No doubts in this queue.</p>
+          <div className="p-12 text-center bg-card rounded-xl border border-border space-y-1">
+            <p className="text-sm font-semibold text-foreground">No doubts in this queue.</p>
             <p className="text-xs text-muted-foreground">
-              Great job! All doubts matching this filter have been addressed.
+              All doubts matching this filter have been addressed.
             </p>
           </div>
         ) : (
-          doubts.map((doubt) => (
+          doubts.map((doubt, index) => (
             <AdminTriageCard
               key={doubt.id}
               doubt={doubt}
+              deferred={index >= 6}
               onRespond={(d) => setActiveDoubtForResponse(d)}
               onToggleFlag={handleToggleFlag}
             />
@@ -266,7 +280,6 @@ export default function AdminTriagePage() {
         )}
       </div>
 
-      {/* Response Dialog Modal */}
       {activeDoubtForResponse && (
         <ResponseModal
           doubt={activeDoubtForResponse}

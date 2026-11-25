@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Send, Sparkles, Shield, User, HelpCircle, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Send, Lock, AlertCircle } from 'lucide-react';
 import { Category } from '@/lib/types';
 import { SubmissionSuccessModal } from './SubmissionSuccessModal';
 
@@ -15,13 +15,15 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
   onSwitchToTrack,
 }) => {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [isCategoriesLoading, setIsCategoriesLoading] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [handle, setHandle] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Success modal state
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
   const [submittedData, setSubmittedData] = useState<{
     referenceCode: string;
     categoryName: string;
@@ -29,9 +31,11 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetch('/api/faqs')
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
+        if (!active) return;
         if (json?.data?.categories) {
           setCategories(json.data.categories);
           if (json.data.categories.length > 0) {
@@ -39,7 +43,14 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsCategoriesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,12 +58,13 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
     setErrorMsg(null);
 
     if (!selectedCategory) {
-      setErrorMsg('Please select a category for your doubt.');
+      setErrorMsg('Please select a topic for your doubt.');
       return;
     }
 
     if (content.trim().length < 10) {
-      setErrorMsg('Please write at least 10 characters so mentors understand your doubt clearly.');
+      setErrorMsg('Please write at least 10 characters so mentors can understand your doubt clearly.');
+      textareaRef.current?.focus();
       return;
     }
 
@@ -79,10 +91,11 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
 
       const { referenceCode, categoryName, handle: savedHandle } = json.data;
 
-      // Save to client-side localStorage history
       try {
         const stored = localStorage.getItem('empower_recent_doubts');
-        const list: { code: string; title: string; date: string }[] = stored ? JSON.parse(stored) : [];
+        const list: { code: string; title: string; date: string }[] = stored
+          ? JSON.parse(stored)
+          : [];
         const updated = [
           {
             code: referenceCode,
@@ -102,14 +115,13 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
         handle: savedHandle,
       });
 
-      // Clear input
       setContent('');
       setIsSubmitting(false);
 
       if (onDoubtCreated) {
         onDoubtCreated(referenceCode);
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Network error. Please check your internet connection and try again.');
       setIsSubmitting(false);
     }
@@ -124,124 +136,171 @@ export const DoubtSubmissionForm: React.FC<DoubtSubmissionFormProps> = ({
 
   return (
     <>
-      <div className="w-full bg-card rounded-2xl border border-border p-5 sm:p-7 shadow-sm">
-        <div className="flex items-center gap-2.5 mb-5">
-          <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight">
-              Ask Any Doubt Anonymously
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Classes 6–10 Community Outreach • No registration or login required
-            </p>
-          </div>
+      <section
+        aria-labelledby="ask-doubt-heading"
+        className="w-full bg-card rounded-xl border border-border p-5 sm:p-7"
+      >
+        <div className="pb-4 mb-5 border-b border-border space-y-1">
+          <h2 id="ask-doubt-heading" className="font-display text-xl font-bold text-foreground">
+            Write your question
+          </h2>
+          <p className="text-sm text-muted-foreground text-pretty-body">
+            Pick a topic and write what you&apos;re stuck on, even if it&apos;s rough.
+          </p>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium animate-in fade-in">
-            {errorMsg}
+          <div
+            id="doubt-form-error"
+            role="alert"
+            className="mb-5 p-3.5 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-medium flex items-start gap-2.5"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{errorMsg}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Category Dropdown */}
-          <div className="space-y-1.5">
-            <label htmlFor="categorySelect" className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Select Category <span className="text-primary">*</span>
-            </label>
-            <div className="relative">
-              <select
-                id="categorySelect"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full min-h-touch px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary appearance-none cursor-pointer"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          {/* Topic Radio Grid */}
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold text-foreground">
+              Choose a topic <span className="text-accent" aria-hidden="true">*</span>
+            </legend>
+
+            {isCategoriesLoading ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" aria-label="Loading topics">
+                {[1, 2, 3, 4, 5, 6].map((n) => (
+                  <div
+                    key={n}
+                    className="min-h-touch rounded-lg border border-border bg-muted/60 animate-pulse"
+                  />
                 ))}
-              </select>
-              <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-muted-foreground">
-                <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
-                  <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                </svg>
               </div>
-            </div>
-          </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {categories.map((cat) => {
+                  const isChecked = selectedCategory === cat.id;
+                  return (
+                    <div key={cat.id} className="relative">
+                      <input
+                        type="radio"
+                        id={`cat-${cat.id}`}
+                        name="categoryId"
+                        value={cat.id}
+                        checked={isChecked}
+                        onChange={() => {
+                          setSelectedCategory(cat.id);
+                          if (errorMsg) setErrorMsg(null);
+                        }}
+                        className="visually-hidden topic-radio"
+                      />
+                      <label
+                        htmlFor={`cat-${cat.id}`}
+                        className={`topic-radio-label min-h-touch px-2.5 sm:px-3 py-2.5 rounded-lg border text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-colors ${
+                          isChecked
+                            ? 'border-primary bg-primary/10 text-foreground font-semibold'
+                            : 'border-border bg-background text-muted-foreground hover:text-foreground hover:border-border-strong'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                            isChecked ? 'border-primary' : 'border-border-strong'
+                          }`}
+                        >
+                          {isChecked && <span className="w-2 h-2 rounded-full bg-primary" />}
+                        </span>
+                        <span className="leading-snug">{cat.name}</span>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </fieldset>
 
-          {/* Nickname / Display Handle */}
+          {/* Question Body */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="handleInput" className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Display Nickname <span className="font-normal lowercase text-[11px]">(optional)</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor="doubtContent" className="block text-sm font-semibold text-foreground">
+                Your question <span className="text-accent" aria-hidden="true">*</span>
               </label>
-              <span className="text-[11px] text-muted-foreground">Shown to mentors</span>
-            </div>
-            <div className="relative">
-              <input
-                id="handleInput"
-                type="text"
-                placeholder="e.g. StarCoder or Curious Student"
-                value={handle}
-                maxLength={30}
-                onChange={(e) => setHandle(e.target.value)}
-                className="w-full min-h-touch px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary placeholder:text-muted-foreground/60"
-              />
-            </div>
-          </div>
-
-          {/* Doubt / Question Body */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="doubtContent" className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Your Question / Doubt <span className="text-primary">*</span>
-              </label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground font-mono tabular-nums">
                 {content.length}/1500
               </span>
             </div>
             <textarea
+              ref={textareaRef}
               id="doubtContent"
+              name="content"
               rows={4}
-              placeholder="Type your question here in simple words. For example: How does the internet reach my house? Or: What subjects should I study in 11th for computer engineering?"
-              value={content}
+              required
+              minLength={10}
               maxLength={1500}
-              onChange={(e) => setContent(e.target.value)}
-              className="w-full p-3.5 rounded-xl border border-border bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary placeholder:text-muted-foreground/60 resize-y leading-relaxed"
+              value={content}
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? 'doubt-form-error doubt-help' : 'doubt-help'}
+              onChange={(e) => {
+                const next = e.target.value;
+                setContent(next);
+                if (errorMsg && next.trim().length >= 10) {
+                  setErrorMsg(null);
+                }
+              }}
+              placeholder='Apna sawal simple words mein likho. Jaise: "10th ke baad Polytechnic karu ya 11th?" ya "Fractions add kaise karte hain?"'
+              className="auto-grow-textarea w-full p-3.5 rounded-lg border border-border-strong bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary placeholder:text-muted-foreground/70 resize-y leading-relaxed"
+            />
+            <p id="doubt-help" className="text-xs text-muted-foreground">
+              Minimum 10 characters. Do not include your real full name or phone number.
+            </p>
+          </div>
+
+          {/* Optional Nickname */}
+          <div className="space-y-1.5">
+            <label htmlFor="handleInput" className="block text-sm font-semibold text-foreground">
+              Nickname <span className="font-normal text-muted-foreground">(optional)</span>
+            </label>
+            <input
+              id="handleInput"
+              name="handle"
+              type="text"
+              value={handle}
+              maxLength={30}
+              autoComplete="off"
+              onChange={(e) => setHandle(e.target.value)}
+              placeholder="e.g. shadow07, pikachu, or leave blank"
+              className="w-full min-h-touch px-3.5 py-2.5 rounded-lg border border-border-strong bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary placeholder:text-muted-foreground/70"
             />
           </div>
 
-          {/* Submit Action */}
-          <button
-            type="submit"
-            disabled={isSubmitting || content.trim().length === 0}
-            className="w-full min-h-touch py-3.5 px-5 rounded-xl bg-primary text-primary-foreground font-bold text-base flex items-center justify-center gap-2 shadow-md shadow-primary/20 hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
-          >
-            {isSubmitting ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Submitting Anonymously...
-              </span>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                <span>Submit My Doubt</span>
-              </>
-            )}
-          </button>
+          {/* Footer Submit Row */}
+          <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Lock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>No email, phone, or IP address is recorded.</span>
+            </div>
 
-          {/* Privacy Reassurance */}
-          <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground/90 pt-1">
-            <Shield className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Zero-PII guarantee: We never store your email, phone, or IP.</span>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full sm:w-auto min-h-touch py-3 px-6 rounded-lg bg-primary text-primary-foreground font-semibold text-base flex items-center justify-center gap-2 hover:bg-primary/90 active:scale-[0.98] transition-colors disabled:opacity-60 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  <span>Submitting...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                  <span>Submit My Doubt</span>
+                </>
+              )}
+            </button>
           </div>
         </form>
-      </div>
+      </section>
 
-      {/* Confirmation Modal */}
       {submittedData && (
         <SubmissionSuccessModal
           referenceCode={submittedData.referenceCode}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MessageSquarePlus, Search, BookOpen, Sparkles, ShieldCheck, HeartHandshake } from 'lucide-react';
+import { PenLine, Search, BookOpen } from 'lucide-react';
 import { DoubtSubmissionForm } from '@/components/DoubtSubmissionForm';
 import { TrackDoubtSection } from '@/components/TrackDoubtSection';
 import { FaqFeed } from '@/components/FaqFeed';
@@ -18,71 +18,85 @@ export default function HomePage() {
 
   return (
     <div className="w-full">
-      {/* Friendly Hero Banner for School Students */}
-      <section className="bg-gradient-to-b from-primary/10 via-primary/5 to-transparent border-b border-border/60 py-6 sm:py-8 px-4">
-        <div className="max-w-2xl mx-auto text-center space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
-            <HeartHandshake className="w-3.5 h-3.5" />
-            <span>CSC-399 Community Outreach</span>
-          </div>
+      <section className="border-b border-border bg-card/50 py-5 sm:py-9 px-4">
+        <div className="max-w-3xl mx-auto space-y-2.5">
+          <p className="font-mono text-xs text-muted-foreground">
+            CSC-399 Community Outreach · Classes 6–10
+          </p>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight leading-tight">
-            Have a Tech or Career Doubt? <br className="hidden xs:inline" />
-            <span className="text-primary bg-clip-text">Ask Freely & 100% Anonymously</span>
+          <h1 className="font-display font-bold text-balance-heading text-[clamp(1.65rem,1.25rem+1.75vw,2.35rem)] leading-[1.15] tracking-tight text-foreground max-w-[26ch]">
+            Ask any school or career doubt anonymously.
           </h1>
 
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
-            Designed for students in classes 6–10. No login, no email, no name required. Get verified answers from university mentors!
+          <p className="text-sm sm:text-base text-muted-foreground max-w-[58ch] text-pretty-body leading-relaxed">
+            Write in English or Hinglish. University mentors answer your questions without collecting your name, phone number, or email.
           </p>
         </div>
       </section>
 
-      {/* Main Tab Controls & Views */}
-      <div className="max-w-2xl mx-auto px-4 py-5 space-y-6">
-        {/* Desktop / Tablet Segmented Controls (Hidden on small mobile where BottomNav is used) */}
-        <div className="hidden sm:grid grid-cols-3 p-1 rounded-2xl bg-muted/70 border border-border">
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+        <div
+          role="tablist"
+          aria-label="Portal sections"
+          className="hidden sm:flex items-center gap-6 border-b border-border"
+        >
           <button
             type="button"
+            role="tab"
+            id="tab-submit"
+            aria-selected={activeTab === 'submit'}
+            aria-controls="panel-submit"
             onClick={() => setActiveTab('submit')}
-            className={`min-h-touch py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+            className={`min-h-touch pb-3 pt-2 text-sm font-semibold flex items-center gap-2 border-b-2 -mb-px transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t ${
               activeTab === 'submit'
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <MessageSquarePlus className="w-4 h-4 text-primary" />
+            <PenLine className="w-4 h-4 text-primary" aria-hidden="true" />
             <span>Ask a Doubt</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            id="tab-track"
+            aria-selected={activeTab === 'track'}
+            aria-controls="panel-track"
             onClick={() => setActiveTab('track')}
-            className={`min-h-touch py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+            className={`min-h-touch pb-3 pt-2 text-sm font-semibold flex items-center gap-2 border-b-2 -mb-px transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t ${
               activeTab === 'track'
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Search className="w-4 h-4 text-primary" />
-            <span>Track My Doubt</span>
+            <Search className="w-4 h-4 text-primary" aria-hidden="true" />
+            <span>Track by Code</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            id="tab-faqs"
+            aria-selected={activeTab === 'faqs'}
+            aria-controls="panel-faqs"
             onClick={() => setActiveTab('faqs')}
-            className={`min-h-touch py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+            className={`min-h-touch pb-3 pt-2 text-sm font-semibold flex items-center gap-2 border-b-2 -mb-px transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t ${
               activeTab === 'faqs'
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <BookOpen className="w-4 h-4 text-primary" />
-            <span>Answers & FAQ</span>
+            <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
+            <span>Answered Doubts</span>
           </button>
         </div>
 
-        {/* Dynamic Active Tab View */}
-        <div>
+        <div
+          role="tabpanel"
+          id={`panel-${activeTab}`}
+          aria-labelledby={`tab-${activeTab}`}
+        >
           {activeTab === 'submit' && (
             <DoubtSubmissionForm onSwitchToTrack={handleSwitchToTrack} />
           )}
@@ -91,13 +105,10 @@ export default function HomePage() {
             <TrackDoubtSection initialCode={trackCode} />
           )}
 
-          {activeTab === 'faqs' && (
-            <FaqFeed />
-          )}
+          {activeTab === 'faqs' && <FaqFeed />}
         </div>
       </div>
 
-      {/* Mobile-First Sticky Bottom Navigation */}
       <BottomNav
         activeTab={activeTab}
         onTabChange={(tab) => {

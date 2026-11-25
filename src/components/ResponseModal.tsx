@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Send, Sparkles, AlertCircle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Send, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface ResponseModalProps {
   doubt: {
@@ -27,10 +27,29 @@ export const ResponseModal: React.FC<ResponseModalProps> = ({ doubt, onClose, on
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (content.trim().length < 5) {
       setErrorMsg('Please write at least 5 characters for the response.');
+      textareaRef.current?.focus();
       return;
     }
 
@@ -56,119 +75,168 @@ export const ResponseModal: React.FC<ResponseModalProps> = ({ doubt, onClose, on
 
       setIsSubmitting(false);
       onSuccess();
-    } catch (err) {
+    } catch {
       setErrorMsg('Network error. Failed to save response.');
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
+    <dialog
+      ref={dialogRef}
+      closedby="closerequest"
+      aria-labelledby="response-dialog-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="w-full max-w-lg"
+    >
+      <div className="bg-card text-foreground rounded-xl border border-border p-5 sm:p-6 shadow-xl space-y-4 max-h-[90dvh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
-              {doubt.reference_code}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {doubt.category_name}
-            </span>
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-mono font-semibold px-2 py-0.5 rounded bg-background border border-border text-primary">
+                {doubt.reference_code}
+              </span>
+              <span className="text-muted-foreground">{doubt.category_name}</span>
+            </div>
+            <h1
+              id="response-dialog-title"
+              className="font-display text-lg font-bold text-foreground"
+            >
+              Respond to {doubt.handle}
+            </h1>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+            aria-label="Close response dialog"
+            className="min-h-touch min-w-touch p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Student's Question */}
-        <div className="p-3.5 rounded-xl bg-muted/50 border border-border/80 space-y-1">
-          <div className="text-xs font-bold text-muted-foreground">
-            Question from {doubt.handle}:
-          </div>
-          <p className="text-sm font-medium text-foreground leading-relaxed">
+        <div className="p-3.5 rounded-lg bg-background border border-border space-y-1">
+          <div className="text-xs font-semibold text-muted-foreground">Student question</div>
+          <p className="text-sm text-foreground leading-relaxed text-pretty-body">
             {doubt.content}
           </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
-            {errorMsg}
+          <div
+            role="alert"
+            className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium flex items-start gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{errorMsg}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Status Selection */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Response Resolution Type
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setStatus('answered')}
-                className={`min-h-touch px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
-                  status === 'answered'
-                    ? 'bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                    : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Mark as Answered</span>
-              </button>
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {/* Status Radio Fieldset */}
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-semibold text-foreground">
+              Resolution status
+            </legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="relative">
+                <input
+                  type="radio"
+                  id="status-answered"
+                  name="resolutionStatus"
+                  value="answered"
+                  checked={status === 'answered'}
+                  onChange={() => setStatus('answered')}
+                  className="visually-hidden topic-radio"
+                />
+                <label
+                  htmlFor="status-answered"
+                  className={`topic-radio-label min-h-touch px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border cursor-pointer transition-colors ${
+                    status === 'answered'
+                      ? 'bg-primary/10 border-primary text-primary'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Mark as Answered</span>
+                </label>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setStatus('clarification_needed')}
-                className={`min-h-touch px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
-                  status === 'clarification_needed'
-                    ? 'bg-blue-500/10 border-blue-500 text-blue-700 dark:text-blue-300'
-                    : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                <AlertCircle className="w-4 h-4" />
-                <span>Ask for Clarification</span>
-              </button>
+              <div className="relative">
+                <input
+                  type="radio"
+                  id="status-clarification"
+                  name="resolutionStatus"
+                  value="clarification_needed"
+                  checked={status === 'clarification_needed'}
+                  onChange={() => setStatus('clarification_needed')}
+                  className="visually-hidden topic-radio"
+                />
+                <label
+                  htmlFor="status-clarification"
+                  className={`topic-radio-label min-h-touch px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border cursor-pointer transition-colors ${
+                    status === 'clarification_needed'
+                      ? 'bg-accent/10 border-accent text-accent'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Ask Clarification</span>
+                </label>
+              </div>
             </div>
-          </div>
+          </fieldset>
 
           {/* Response Textarea */}
           <div className="space-y-1.5">
-            <label htmlFor="responseContent" className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Mentor Response
+            <label htmlFor="responseContent" className="block text-sm font-semibold text-foreground">
+              Mentor response
             </label>
             <textarea
+              ref={textareaRef}
               id="responseContent"
+              name="content"
               rows={5}
-              placeholder="Write a clear, encouraging answer suitable for school students (classes 6–10). Use everyday analogies and simple explanations."
+              autoFocus
+              required
+              minLength={5}
               value={content}
-              onChange={(e) => setContent(e.target.value)}
-              className="w-full p-3.5 rounded-xl border border-border bg-background text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary leading-relaxed resize-y"
+              aria-invalid={Boolean(errorMsg)}
+              onChange={(e) => {
+                setContent(e.target.value);
+                if (errorMsg && e.target.value.trim().length >= 5) {
+                  setErrorMsg(null);
+                }
+              }}
+              placeholder="Write a clear, encouraging answer in simple English or Hinglish using everyday analogies."
+              className="auto-grow-textarea w-full p-3.5 rounded-lg border border-border-strong bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary leading-relaxed resize-y"
             />
           </div>
 
-          {/* Actions */}
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-touch px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="min-h-touch px-4 py-2 rounded-lg text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || content.trim().length === 0}
-              className="min-h-touch px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
+              disabled={isSubmitting}
+              className="min-h-touch px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm flex items-center gap-2 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60 transition-colors"
             >
               {isSubmitting ? (
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
               ) : (
                 <>
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4" aria-hidden="true" />
                   <span>Submit Response</span>
                 </>
               )}
@@ -176,6 +244,6 @@ export const ResponseModal: React.FC<ResponseModalProps> = ({ doubt, onClose, on
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 };

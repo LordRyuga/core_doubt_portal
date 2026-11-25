@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { CheckCircle2, Copy, Check, Camera, Search, ArrowRight, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Copy, Check, Camera, Search, Lock } from 'lucide-react';
 
 interface SubmissionSuccessModalProps {
   referenceCode: string;
@@ -19,6 +19,22 @@ export const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
   onAskAnother,
 }) => {
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, []);
 
   const handleCopy = async () => {
     try {
@@ -26,77 +42,91 @@ export const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-card rounded-2xl border border-border p-6 shadow-2xl text-center space-y-5">
-        {/* Animated Celebration Icon */}
-        <div className="mx-auto w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center ring-8 ring-emerald-500/5">
-          <CheckCircle2 className="w-9 h-9" />
+    <dialog
+      ref={dialogRef}
+      closedby="closerequest"
+      aria-labelledby="submission-success-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onAskAnother();
+      }}
+      className="w-full max-w-md"
+    >
+      <div className="bg-card text-foreground rounded-xl border border-border p-6 shadow-lg text-center space-y-5 max-h-[90dvh] overflow-y-auto">
+        <div className="mx-auto w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+          <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
         </div>
 
         <div className="space-y-1.5">
-          <h2 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-            Question Submitted!
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Thank you, <span className="font-semibold text-foreground">{handle}</span>! A community mentor has received your doubt in <span className="font-semibold text-foreground">{categoryName}</span>.
+          <h1
+            id="submission-success-title"
+            className="font-display text-2xl font-bold text-foreground tracking-tight"
+          >
+            Doubt received
+          </h1>
+          <p className="text-sm text-muted-foreground text-pretty-body">
+            Thank you, <span className="font-semibold text-foreground">{handle}</span>. Your question in{' '}
+            <span className="font-semibold text-foreground">{categoryName}</span> is now in the mentor queue.
           </p>
         </div>
 
-        {/* Highlighted Reference Code Box */}
-        <div className="p-4 rounded-xl bg-muted/60 border border-primary/20 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Your Secret Tracking Code
+        {/* Printed tracking slip */}
+        <div className="p-4 rounded-lg bg-background border border-dashed border-border-strong space-y-2.5">
+          <div className="text-xs font-semibold text-muted-foreground">
+            Your tracking reference code
           </div>
-          <div className="text-3xl sm:text-4xl font-extrabold tracking-widest text-primary font-mono select-all">
+          <div className="font-mono font-bold text-3xl sm:text-4xl tracking-wider text-primary select-all">
             {referenceCode}
           </div>
 
           <button
             type="button"
+            autoFocus
             onClick={handleCopy}
-            className={`w-full min-h-touch mt-2 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+            className={`w-full min-h-touch py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               copied
-                ? 'bg-emerald-600 text-white shadow-sm'
+                ? 'bg-foreground text-background'
                 : 'bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]'
             }`}
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4" />
-                <span>Reference Code Copied!</span>
+                <Check className="w-4 h-4" aria-hidden="true" />
+                <span>Reference Code Copied</span>
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4" />
+                <Copy className="w-4 h-4" aria-hidden="true" />
                 <span>Copy Reference Code</span>
               </>
             )}
           </button>
+
+          <span role="status" aria-live="polite" className="visually-hidden">
+            {copied ? `Copied ${referenceCode} to clipboard.` : ''}
+          </span>
         </div>
 
-        {/* Screenshot / Save Advice for School Students */}
-        <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-left">
-          <Camera className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-            <span className="font-bold">Important:</span> Take a screenshot or write down this code! Because this portal is completely anonymous, your reference code is the <span className="font-bold">only way</span> to check your mentor&apos;s answer.
-          </div>
+        <div className="flex items-start gap-3 px-3.5 py-2.5 rounded-r-lg border-l-[3px] border-accent bg-muted/60 text-left">
+          <Camera className="w-4 h-4 text-accent shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-xs text-foreground leading-relaxed">
+            <strong className="font-semibold">Save or screenshot this code.</strong> Because we do not collect your phone or email, this code is the only way to read your mentor&apos;s reply later.
+          </p>
         </div>
 
-        {/* Actions */}
         <div className="flex flex-col gap-2 pt-1">
           <button
             type="button"
             onClick={() => onTrackNow(referenceCode)}
-            className="w-full min-h-touch py-3 px-4 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 font-bold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
+            className="w-full min-h-touch py-3 px-4 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
           >
-            <Search className="w-4 h-4 text-primary" />
+            <Search className="w-4 h-4 text-primary" aria-hidden="true" />
             <span>Track Status Now</span>
           </button>
 
@@ -109,12 +139,11 @@ export const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
           </button>
         </div>
 
-        {/* Zero PII Notice */}
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80 pt-1">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Zero-PII • No personal data or IP stored</span>
+        <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <Lock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+          <span>Zero-PII · No personal data or IP stored</span>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
