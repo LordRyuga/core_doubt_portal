@@ -83,7 +83,7 @@ export default function AdminLoginPage() {
                 spellCheck={false}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin or mentor"
+                placeholder="Enter username"
                 className="w-full min-h-touch pl-10 pr-3.5 py-2.5 rounded-lg border border-border-strong bg-background text-foreground text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
               <User
@@ -144,18 +144,6 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
-
-        <div className="p-3.5 rounded-lg bg-background border border-border text-xs text-muted-foreground space-y-1.5">
-          <div className="font-semibold text-foreground">Outreach Demo Credentials</div>
-          <div className="flex flex-wrap justify-between gap-2 font-mono">
-            <span>
-              Username: <strong className="text-foreground">admin</strong>
-            </span>
-            <span>
-              Password: <strong className="text-foreground">empower2026!</strong>
-            </span>
-          </div>
-        </div>
       </div>
 
       <div>
